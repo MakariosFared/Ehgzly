@@ -76,9 +76,11 @@ class _SlotTile extends StatelessWidget {
       borderColor = AppColors.border;
       titleColor = AppColors.textMuted;
       subColor = AppColors.cancelledText;
-      statusLabel = slot.blockingStatus == BookingStatus.pending
-          ? 'محجوز (قيد التأكيد)'
-          : 'محجوز';
+      statusLabel = switch (slot.blockingStatus) {
+        BookingStatus.pending => 'محجوز (قيد التأكيد)',
+        BookingStatus.completed => 'محجوز (مكتمل)',
+        _ => 'محجوز',
+      };
     } else if (isSelected) {
       bgColor = AppColors.primary;
       borderColor = AppColors.primaryDark;

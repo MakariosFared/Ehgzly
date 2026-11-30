@@ -27,7 +27,7 @@ class BookingRepositoryImpl implements BookingRepository {
           .select(_selectWithVenue)
           .eq('venue_id', venueId)
           .eq('booking_date', AppFormatters.toIsoDate(date))
-          .inFilter('status', ['pending', 'confirmed'])
+          .neq('status', 'cancelled')
           .order('start_hour', ascending: true);
 
       final list = response as List<dynamic>;
@@ -46,7 +46,7 @@ class BookingRepositoryImpl implements BookingRepository {
           .from('bookings')
           .select(_selectWithVenue)
           .eq('booking_date', AppFormatters.toIsoDate(date))
-          .inFilter('status', ['pending', 'confirmed']);
+          .neq('status', 'cancelled');
 
       final list = response as List<dynamic>;
       return list

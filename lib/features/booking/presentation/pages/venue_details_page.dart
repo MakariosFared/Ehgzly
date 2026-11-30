@@ -58,6 +58,7 @@ class _VenueDetailsView extends StatelessWidget {
     );
 
     if (booked == true && context.mounted) {
+      final router = GoRouter.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.primaryDark,
@@ -67,7 +68,7 @@ class _VenueDetailsView extends StatelessWidget {
           action: SnackBarAction(
             label: 'حجوزاتي',
             textColor: const Color(0xFFFDE68A),
-            onPressed: () => context.go('/client/my-bookings'),
+            onPressed: () => router.go('/client/my-bookings'),
           ),
         ),
       );

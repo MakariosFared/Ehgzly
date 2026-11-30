@@ -275,6 +275,48 @@ void main() {
     );
 
     test(
+      'marking a confirmed booking as completed keeps the slot locked against new bookings',
+      () async {
+        final repo = AtomicFakeBookingRepository();
+        final targetDate = DateTime.now().add(const Duration(days: 5));
+
+        final first = await repo.createBooking(
+          CreateBookingParams(
+            venueId: testVenue.id,
+            bookingDate: targetDate,
+            startHour: 20,
+            customerName: 'عميل مؤكد',
+            customerPhone: '01099999991',
+          ),
+        );
+
+        await repo.updateBookingStatus(
+          bookingId: first.id,
+          newStatus: BookingStatus.confirmed,
+        );
+        await repo.updateBookingStatus(
+          bookingId: first.id,
+          newStatus: BookingStatus.completed,
+        );
+
+        await expectLater(
+          () => repo.createBooking(
+            CreateBookingParams(
+              venueId: testVenue.id,
+              bookingDate: targetDate,
+              startHour: 20,
+              customerName: 'عميل جديد',
+              customerPhone: '01099999992',
+            ),
+          ),
+          throwsA(
+            isA<AppFailure>().having((f) => f.isSlotConflict, 'conflict', true),
+          ),
+        );
+      },
+    );
+
+    test(
       'VenueBookingCubit surfaces conflict error, clears selection, and refreshes slots',
       () async {
         SharedPreferences.setMockInitialValues({});

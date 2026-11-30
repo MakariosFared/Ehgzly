@@ -15,8 +15,8 @@ enum BookingStatus {
         BookingStatus.completed => 'مكتمل',
       };
 
-  bool get isActive =>
-      this == BookingStatus.pending || this == BookingStatus.confirmed;
+  /// Returns true if this booking occupies its time slot (only `cancelled` frees it).
+  bool get isActive => this != BookingStatus.cancelled;
 
   static BookingStatus fromString(String value) {
     return switch (value) {

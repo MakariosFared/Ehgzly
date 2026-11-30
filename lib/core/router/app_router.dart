@@ -123,6 +123,7 @@ class _MainShell extends StatelessWidget {
                     currentMode:
                         _isOwnerMode ? AppMode.owner : AppMode.client,
                     onModeChanged: (mode) {
+                      ScaffoldMessenger.of(context).clearSnackBars();
                       if (mode == AppMode.owner && !_isOwnerMode) {
                         context.read<OwnerBookingsCubit>().loadDashboard(
                               silent: true,
@@ -148,6 +149,7 @@ class _MainShell extends StatelessWidget {
                     indicatorColor: AppColors.primarySoft,
                     selectedIndex: _clientTabIndex,
                     onDestinationSelected: (index) {
+                      ScaffoldMessenger.of(context).clearSnackBars();
                       if (index == 0) {
                         context.go('/client/venues');
                       } else {

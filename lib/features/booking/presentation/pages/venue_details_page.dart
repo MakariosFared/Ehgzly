@@ -59,8 +59,11 @@ class _VenueDetailsView extends StatelessWidget {
 
     if (booked == true && context.mounted) {
       final router = GoRouter.of(context);
-      ScaffoldMessenger.of(context).showSnackBar(
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      final controller = messenger.showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 3),
           backgroundColor: AppColors.primaryDark,
           content: const Text(
             'تم إرسال طلب حجزك بنجاح! يمكنك متابعته الآن من شاشة حجوزاتي.',
@@ -68,10 +71,18 @@ class _VenueDetailsView extends StatelessWidget {
           action: SnackBarAction(
             label: 'حجوزاتي',
             textColor: const Color(0xFFFDE68A),
-            onPressed: () => router.go('/client/my-bookings'),
+            onPressed: () {
+              messenger.hideCurrentSnackBar();
+              router.go('/client/my-bookings');
+            },
           ),
         ),
       );
+      // Ensure auto-dismiss even on Android/MIUI devices where Accessibility
+      // services make SnackBars with actions stay open indefinitely.
+      Future<void>.delayed(const Duration(seconds: 4), () {
+        controller.close();
+      });
     }
   }
 

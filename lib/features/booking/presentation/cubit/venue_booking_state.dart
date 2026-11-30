@@ -13,6 +13,7 @@ class VenueBookingState extends Equatable {
     this.slotsStatus = SlotsStatus.initial,
     this.slots = const [],
     this.selectedHour,
+    this.selectedEndHour,
     this.slotsError,
     this.submitStatus = SubmitBookingStatus.idle,
     this.submitMessage,
@@ -24,6 +25,7 @@ class VenueBookingState extends Equatable {
   final SlotsStatus slotsStatus;
   final List<TimeSlot> slots;
   final int? selectedHour;
+  final int? selectedEndHour;
   final String? slotsError;
 
   final SubmitBookingStatus submitStatus;
@@ -33,11 +35,21 @@ class VenueBookingState extends Equatable {
 
   int get availableCount => slots.where((s) => s.isAvailable).length;
 
+  int get effectiveEndHour =>
+      selectedEndHour ?? (selectedHour != null ? selectedHour! + 1 : 0);
+
+  int get selectedDurationHours =>
+      selectedHour == null ? 0 : (effectiveEndHour - selectedHour!);
+
+  bool get hasValidSelection =>
+      selectedHour != null && selectedDurationHours > 0;
+
   VenueBookingState copyWith({
     DateTime? selectedDate,
     SlotsStatus? slotsStatus,
     List<TimeSlot>? slots,
     int? selectedHour,
+    int? selectedEndHour,
     bool clearSelectedHour = false,
     String? slotsError,
     SubmitBookingStatus? submitStatus,
@@ -51,6 +63,8 @@ class VenueBookingState extends Equatable {
       slots: slots ?? this.slots,
       selectedHour:
           clearSelectedHour ? null : (selectedHour ?? this.selectedHour),
+      selectedEndHour:
+          clearSelectedHour ? null : (selectedEndHour ?? this.selectedEndHour),
       slotsError: slotsError,
       submitStatus: submitStatus ?? this.submitStatus,
       submitMessage: submitMessage,
@@ -65,6 +79,7 @@ class VenueBookingState extends Equatable {
         slotsStatus,
         slots,
         selectedHour,
+        selectedEndHour,
         slotsError,
         submitStatus,
         submitMessage,

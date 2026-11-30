@@ -66,6 +66,48 @@ class AtomicFakeBookingRepository implements BookingRepository {
   }
 
   @override
+  Future<List<Booking>> createBookingRange(CreateBookingParams params) async {
+    await Future<void>.delayed(const Duration(milliseconds: 25));
+
+    // Atomic check across the entire requested range (mirrors PG subtransaction rollback)
+    for (int h = params.startHour; h < params.endHour; h++) {
+      if (_hasActiveConflict(params.venueId, params.bookingDate, h)) {
+        throw const AppFailure(
+          code: 'SLOT_ALREADY_BOOKED',
+          message:
+              'عذراً، أحد المواعيد في الفترة المختارة محجوز بالفعل أو تم حجزه للتو. يرجى اختيار فترة أخرى.',
+        );
+      }
+    }
+
+    final now = DateTime.now();
+    final created = <Booking>[];
+    for (int h = params.startHour; h < params.endHour; h++) {
+      final booking = Booking(
+        id: 'booking-${_idCounter++}',
+        venueId: params.venueId,
+        bookingDate: params.bookingDate,
+        startHour: h,
+        endHour: h + 1,
+        customerName: params.customerName,
+        customerPhone: params.customerPhone,
+        clientToken: params.clientToken,
+        source: params.source,
+        status: params.source == BookingSource.manual
+            ? BookingStatus.confirmed
+            : BookingStatus.pending,
+        totalPrice: 350,
+        notes: params.notes,
+        createdAt: now,
+        updatedAt: now,
+      );
+      _bookings.add(booking);
+      created.add(booking);
+    }
+    return created;
+  }
+
+  @override
   Future<Booking> updateBookingStatus({
     required String bookingId,
     required BookingStatus newStatus,
@@ -362,6 +404,49 @@ void main() {
         );
 
         await cubit.close();
+      },
+    );
+
+    test(
+      'multi-hour manual range booking (20:00 -> 22:00) rolls back atomically if 21:00 is already booked',
+      () async {
+        final repo = AtomicFakeBookingRepository();
+        final targetDate = DateTime.now().add(const Duration(days: 6));
+
+        // Pre-book 21:00
+        await repo.createBooking(
+          CreateBookingParams(
+            venueId: testVenue.id,
+            bookingDate: targetDate,
+            startHour: 21,
+            customerName: 'عميل مسبق',
+            customerPhone: '01012340001',
+          ),
+        );
+
+        // Attempt 2-hour booking 20:00 -> 22:00
+        await expectLater(
+          () => repo.createBookingRange(
+            CreateBookingParams(
+              venueId: testVenue.id,
+              bookingDate: targetDate,
+              startHour: 20,
+              endHour: 22,
+              customerName: 'عميل ساعتين',
+              customerPhone: '01012340002',
+            ),
+          ),
+          throwsA(
+            isA<AppFailure>().having((f) => f.isSlotConflict, 'conflict', true),
+          ),
+        );
+
+        // Verify 20:00 was NOT partially booked (atomic rollback!)
+        final active = await repo.getActiveBookingsForVenueDate(
+          venueId: testVenue.id,
+          date: targetDate,
+        );
+        expect(active.map((b) => b.startHour).toList(), [21]);
       },
     );
   });

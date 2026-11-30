@@ -58,6 +58,26 @@ class VenueBookingCubit extends Cubit<VenueBookingState> {
     emit(
       state.copyWith(
         selectedHour: hour,
+        selectedEndHour: hour + 1,
+        submitStatus: SubmitBookingStatus.idle,
+      ),
+    );
+  }
+
+  void selectRange(int startHour, int endHour) {
+    emit(
+      state.copyWith(
+        selectedHour: startHour,
+        selectedEndHour: endHour,
+        submitStatus: SubmitBookingStatus.idle,
+      ),
+    );
+  }
+
+  void clearSelection() {
+    emit(
+      state.copyWith(
+        clearSelectedHour: true,
         submitStatus: SubmitBookingStatus.idle,
       ),
     );
@@ -105,9 +125,16 @@ class VenueBookingCubit extends Cubit<VenueBookingState> {
 
       if (isClosed) return;
 
-      // Clear selection if the previously selected slot was just taken by someone else
-      final selectedTaken = state.selectedHour != null &&
-          bookedMap.containsKey(state.selectedHour);
+      // Clear selection if any hour in the currently selected range was just taken
+      bool selectedTaken = false;
+      if (state.selectedHour != null) {
+        for (int h = state.selectedHour!; h < state.effectiveEndHour; h++) {
+          if (bookedMap.containsKey(h)) {
+            selectedTaken = true;
+            break;
+          }
+        }
+      }
 
       emit(
         state.copyWith(
@@ -138,6 +165,7 @@ class VenueBookingCubit extends Cubit<VenueBookingState> {
     final venue = _venue;
     final startHour = state.selectedHour;
     if (venue == null || startHour == null) return false;
+    final endHour = state.effectiveEndHour;
 
     emit(
       state.copyWith(
@@ -149,18 +177,25 @@ class VenueBookingCubit extends Cubit<VenueBookingState> {
 
     try {
       final clientToken = await _clientTokenService.getOrCreateToken();
-      final booking = await _bookingRepository.createBooking(
-        CreateBookingParams(
-          venueId: venue.id,
-          bookingDate: state.selectedDate,
-          startHour: startHour,
-          customerName: customerName,
-          customerPhone: customerPhone,
-          source: BookingSource.app,
-          clientToken: clientToken,
-          notes: notes,
-        ),
+      final params = CreateBookingParams(
+        venueId: venue.id,
+        bookingDate: state.selectedDate,
+        startHour: startHour,
+        endHour: endHour,
+        customerName: customerName,
+        customerPhone: customerPhone,
+        source: BookingSource.app,
+        clientToken: clientToken,
+        notes: notes,
       );
+
+      final Booking booking;
+      if (endHour - startHour > 1) {
+        final created = await _bookingRepository.createBookingRange(params);
+        booking = created.first;
+      } else {
+        booking = await _bookingRepository.createBooking(params);
+      }
 
       await _clientTokenService.saveLastCustomerInfo(
         name: customerName,

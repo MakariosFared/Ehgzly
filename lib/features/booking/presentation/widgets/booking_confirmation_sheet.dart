@@ -15,12 +15,14 @@ class BookingConfirmationSheet extends StatefulWidget {
     required this.venue,
     required this.date,
     required this.startHour,
+    required this.endHour,
     required this.cubit,
   });
 
   final Venue venue;
   final DateTime date;
   final int startHour;
+  final int endHour;
   final VenueBookingCubit cubit;
 
   @override
@@ -134,7 +136,7 @@ class _BookingConfirmationSheetState extends State<BookingConfirmationSheet> {
                           label: 'الموعد',
                           value: AppFormatters.formatSlotRange(
                             widget.startHour,
-                            widget.startHour + 1,
+                            widget.endHour,
                           ),
                         ),
                         const Padding(
@@ -144,16 +146,20 @@ class _BookingConfirmationSheetState extends State<BookingConfirmationSheet> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'الإجمالي المطلوب (دفع عند الملعب)',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            Expanded(
+                              child: Text(
+                                'الإجمالي (${widget.endHour - widget.startHour} ${(widget.endHour - widget.startHour) == 1 ? 'ساعة' : (widget.endHour - widget.startHour) == 2 ? 'ساعتان' : 'ساعات'} • دفع عند الملعب)',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               AppFormatters.formatPrice(
-                                widget.venue.pricePerHour,
+                                widget.venue.pricePerHour *
+                                    (widget.endHour - widget.startHour),
                               ),
                               style: Theme.of(context)
                                   .textTheme

@@ -138,6 +138,42 @@ class BookingRepositoryImpl implements BookingRepository {
   }
 
   @override
+  Future<List<Booking>> createBookingRange(CreateBookingParams params) async {
+    try {
+      final raw = await _client.rpc(
+        'create_booking_range',
+        params: {
+          'p_venue_id': params.venueId,
+          'p_booking_date': AppFormatters.toIsoDate(params.bookingDate),
+          'p_start_hour': params.startHour,
+          'p_end_hour': params.endHour,
+          'p_customer_name': params.customerName.trim(),
+          'p_customer_phone': params.customerPhone.trim(),
+          'p_source': params.source.dbValue,
+          'p_client_token': params.clientToken,
+          'p_notes': params.notes?.trim(),
+        },
+      );
+
+      final map = Map<String, dynamic>.from(raw as Map);
+      final success = map['success'] == true;
+      if (!success) {
+        throw AppFailure(
+          code: map['error_code']?.toString(),
+          message: map['message']?.toString() ?? 'تعذر إتمام الحجز.',
+        );
+      }
+
+      final bookingsList = map['bookings'] as List<dynamic>;
+      return bookingsList
+          .map((item) => BookingModel.fromJson(Map<String, dynamic>.from(item as Map)))
+          .toList();
+    } catch (e) {
+      throw AppFailure.fromException(e);
+    }
+  }
+
+  @override
   Future<Booking> updateBookingStatus({
     required String bookingId,
     required BookingStatus newStatus,

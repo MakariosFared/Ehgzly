@@ -119,15 +119,17 @@ class _VenueDetailsViewState extends State<_VenueDetailsView> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (venue.imageUrl != null && venue.imageUrl!.isNotEmpty)
-                    CachedNetworkImage(
-                      imageUrl: venue.imageUrl!,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, _, _) =>
-                          Container(color: AppColors.primaryDeep),
-                    )
-                  else
-                    Container(color: AppColors.primaryDeep),
+                  Hero(
+                    tag: 'venue-cover-${venue.id}',
+                    child: venue.imageUrl != null && venue.imageUrl!.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: venue.imageUrl!,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, _, _) =>
+                                Container(color: AppColors.primaryDeep),
+                          )
+                        : Container(color: AppColors.primaryDeep),
+                  ),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(

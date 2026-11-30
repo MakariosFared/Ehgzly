@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/animated_entrance.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
@@ -176,13 +177,16 @@ class VenuesPage extends StatelessWidget {
                     separatorBuilder: (_, _) => const SizedBox(height: 16),
                     itemBuilder: (context, index) {
                       final venue = venues[index];
-                      return VenueCard(
-                        venue: venue,
-                        availableSlotsToday:
-                            state.todayAvailableSlotsByVenue[venue.id],
-                        onTap: () => context.push(
-                          '/client/venue/${venue.id}',
-                          extra: venue,
+                      return FadeSlideIn(
+                        delay: Duration(milliseconds: 55 * index),
+                        child: VenueCard(
+                          venue: venue,
+                          availableSlotsToday:
+                              state.todayAvailableSlotsByVenue[venue.id],
+                          onTap: () => context.push(
+                            '/client/venue/${venue.id}',
+                            extra: venue,
+                          ),
                         ),
                       );
                     },

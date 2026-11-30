@@ -13,10 +13,46 @@ import '../../features/venues/presentation/pages/venues_page.dart';
 import '../di/injection_container.dart';
 import '../theme/app_colors.dart';
 import '../widgets/mode_switcher_bar.dart';
+import '../widgets/splash_page.dart';
+
+CustomTransitionPage<T> _fadeSlidePage<T>({
+  required GoRouterState state,
+  required Widget child,
+  Offset beginOffset = const Offset(0, 0.03),
+}) {
+  return CustomTransitionPage<T>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 280),
+    reverseTransitionDuration: const Duration(milliseconds: 220),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: beginOffset,
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
 
 final GoRouter appRouter = GoRouter(
-  initialLocation: '/client/venues',
+  initialLocation: '/splash',
   routes: [
+    GoRoute(
+      path: '/splash',
+      pageBuilder: (context, state) => const NoTransitionPage(
+        child: SplashPage(),
+      ),
+    ),
     ShellRoute(
       builder: (context, state, child) {
         return _MainShell(
@@ -27,34 +63,39 @@ final GoRouter appRouter = GoRouter(
       routes: [
         GoRoute(
           path: '/client/venues',
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: VenuesPage(),
+          pageBuilder: (context, state) => _fadeSlidePage(
+            state: state,
+            child: const VenuesPage(),
           ),
         ),
         GoRoute(
           path: '/client/my-bookings',
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: MyBookingsPage(),
+          pageBuilder: (context, state) => _fadeSlidePage(
+            state: state,
+            child: const MyBookingsPage(),
           ),
         ),
         GoRoute(
           path: '/owner',
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: OwnerDashboardPage(),
+          pageBuilder: (context, state) => _fadeSlidePage(
+            state: state,
+            child: const OwnerDashboardPage(),
           ),
         ),
       ],
     ),
     GoRoute(
       path: '/client/venue/:id',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final venue = state.extra as Venue?;
-        if (venue == null) {
-          return const Scaffold(
-            body: Center(child: Text('الملعب غير موجود')),
-          );
-        }
-        return VenueDetailsPage(venue: venue);
+        final page = venue == null
+            ? const Scaffold(body: Center(child: Text('الملعب غير موجود')))
+            : VenueDetailsPage(venue: venue);
+        return _fadeSlidePage(
+          state: state,
+          child: page,
+          beginOffset: const Offset(0, 0.04),
+        );
       },
     ),
   ],
@@ -88,18 +129,27 @@ class _MainShell extends StatelessWidget {
               titleSpacing: 16,
               title: Row(
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.primaryBorder),
-                    ),
-                    child: const Icon(
-                      Icons.sports_soccer_rounded,
-                      color: AppColors.primary,
-                      size: 20,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/icons/app_icon.png',
+                      width: 36,
+                      height: 36,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.primaryBorder),
+                        ),
+                        child: const Icon(
+                          Icons.sports_soccer_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),

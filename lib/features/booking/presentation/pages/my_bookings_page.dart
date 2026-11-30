@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/animated_entrance.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
@@ -93,11 +94,14 @@ class MyBookingsPage extends StatelessWidget {
               }
 
               final booking = state.bookings[index - 1];
-              return ClientBookingCard(
-                booking: booking,
-                isCancelling: state.cancellingId == booking.id,
-                onCancel: () =>
-                    context.read<MyBookingsCubit>().cancelBooking(booking.id),
+              return FadeSlideIn(
+                delay: Duration(milliseconds: 45 * ((index - 1).clamp(0, 6))),
+                child: ClientBookingCard(
+                  booking: booking,
+                  isCancelling: state.cancellingId == booking.id,
+                  onCancel: () =>
+                      context.read<MyBookingsCubit>().cancelBooking(booking.id),
+                ),
               );
             },
           ),

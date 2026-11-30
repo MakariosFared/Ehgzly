@@ -55,24 +55,28 @@ class VenueCard extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (venue.imageUrl != null && venue.imageUrl!.isNotEmpty)
-                        CachedNetworkImage(
-                          imageUrl: venue.imageUrl!,
-                          fit: BoxFit.cover,
-                          placeholder: (_, _) => Container(
-                            color: AppColors.surfaceSubtle,
-                            child: const Center(
-                              child: Icon(
-                                Icons.sports_soccer_rounded,
-                                size: 36,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                          errorWidget: (_, _, _) => _FallbackCover(isPadel: isPadel),
-                        )
-                      else
-                        _FallbackCover(isPadel: isPadel),
+                      Hero(
+                        tag: 'venue-cover-${venue.id}',
+                        child: venue.imageUrl != null &&
+                                venue.imageUrl!.isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: venue.imageUrl!,
+                                fit: BoxFit.cover,
+                                placeholder: (_, _) => Container(
+                                  color: AppColors.surfaceSubtle,
+                                  child: const Center(
+                                    child: Icon(
+                                      Icons.sports_soccer_rounded,
+                                      size: 36,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ),
+                                ),
+                                errorWidget: (_, _, _) =>
+                                    _FallbackCover(isPadel: isPadel),
+                              )
+                            : _FallbackCover(isPadel: isPadel),
+                      ),
                       // Subtle gradient scrim at bottom
                       Positioned.fill(
                         child: DecoratedBox(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/animated_entrance.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
@@ -147,24 +148,27 @@ class OwnerDashboardPage extends StatelessWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final booking = bookings[index];
-                  return OwnerBookingCard(
-                    booking: booking,
-                    isUpdating: state.updatingBookingId == booking.id,
-                    onConfirm: () =>
-                        context.read<OwnerBookingsCubit>().updateStatus(
-                              bookingId: booking.id,
-                              newStatus: BookingStatus.confirmed,
-                            ),
-                    onComplete: () =>
-                        context.read<OwnerBookingsCubit>().updateStatus(
-                              bookingId: booking.id,
-                              newStatus: BookingStatus.completed,
-                            ),
-                    onCancel: () =>
-                        context.read<OwnerBookingsCubit>().updateStatus(
-                              bookingId: booking.id,
-                              newStatus: BookingStatus.cancelled,
-                            ),
+                  return FadeSlideIn(
+                    delay: Duration(milliseconds: 40 * index.clamp(0, 6)),
+                    child: OwnerBookingCard(
+                      booking: booking,
+                      isUpdating: state.updatingBookingId == booking.id,
+                      onConfirm: () =>
+                          context.read<OwnerBookingsCubit>().updateStatus(
+                                bookingId: booking.id,
+                                newStatus: BookingStatus.confirmed,
+                              ),
+                      onComplete: () =>
+                          context.read<OwnerBookingsCubit>().updateStatus(
+                                bookingId: booking.id,
+                                newStatus: BookingStatus.completed,
+                              ),
+                      onCancel: () =>
+                          context.read<OwnerBookingsCubit>().updateStatus(
+                                bookingId: booking.id,
+                                newStatus: BookingStatus.cancelled,
+                              ),
+                    ),
                   );
                 },
               ),

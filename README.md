@@ -30,20 +30,25 @@
 - **أمان مدمج (`Row-Level Security`):** الكتابة المباشرة في الجداول ممنوعة تماماً ومحصورة فقط في دوال الـ RPC الموثّقة (`SECURITY DEFINER`).
 
 ### 2. محرك منع التعارض (Concurrency & Race-Condition Engine)
-الشرط الحاسم في أي نظام حجوزات هو أنه **لو طلب مستخدمان نفس الملعب في نفس اليوم ونفس الساعة في نفس المللي ثانية، يجب أن ينجح طلب واحد فقط ويُرفض الآخر برسالة واضحة**.
+الشرط الحاسم في أي نظام حجوزات هو أنه **لو طلب مستخدمان نفس الملعب في نفس اليوم ونفس الساعة (أو نطاقين متداخلين مثل `8:00–10:00` و`9:00–10:00`) في نفس المللي ثانية، يجب أن ينجح طلب واحد فقط ويُرفض الآخر برسالة واضحة**.
 
-تم تحقيق ذلك عبر 3 طبقات متكاملة في [`supabase/migrations/20261129000001_init_ehgzly.sql`](supabase/migrations/20261129000001_init_ehgzly.sql):
-1. **Partial Unique Index (`idx_bookings_unique_active_slot`):**
+تم تحقيق ذلك عبر 3 طبقات متكاملة في ملفات الهجرة داخل [`supabase/migrations/`](supabase/migrations/):
+1. **PostgreSQL GiST Range Exclusion Constraint (`excl_bookings_no_overlapping_slots`):**
    ```sql
-   create unique index if not exists idx_bookings_unique_active_slot
-     on public.bookings (venue_id, booking_date, start_hour)
-     where status in ('pending', 'confirmed');
+   alter table public.bookings
+     add constraint excl_bookings_no_overlapping_slots
+     exclude using gist (
+       venue_id with =,
+       booking_date with =,
+       int4range(start_hour, end_hour, '[)') with &&
+     )
+     where (status <> 'cancelled');
    ```
-   يمنع وجود أي حجزين نشطين (`pending` أو `confirmed`) لنفس `(venue_id, booking_date, start_hour)`. وعند إلغاء أي حجز (`cancelled`)، يخرج تلقائياً من نطاق الفهرس ويُفتح الموعد مجدداً.
-2. **دالة `create_booking` الذرية:**
-   تلتقط استثناء `unique_violation` (`23505`) وتعيد استجابة JSON منظمة بكود `SLOT_ALREADY_BOOKED` ورسالة عربية واضحة: *"عذراً، هذا الموعد محجوز بالفعل أو تم حجزه للتو. يرجى اختيار موعد آخر."*
+   يمنع رياضياً على مستوى محرك PostgreSQL أي تداخل كلي أو جزئي لنفس الملعب ونفس اليوم لجميع الحالات النشطة والمكتملة (`pending`, `confirmed`, `completed`)، بينما يؤدي الإلغاء (`cancelled`) لتحرير كامل ساعات الحجز تلقائياً.
+2. **دالتا `create_booking` و`create_booking_range` الذريتان مع `pg_advisory_xact_lock`:**
+   تُنشئ الحجز (ساعة واحدة أو عدة ساعات متتالية) كـ **صف واحد فقط** مع تسلسل ذري خالٍ من الـ Deadlocks لكل `(venue_id, booking_date)`، وتلتقط استثناءات `unique_violation` / `exclusion_violation` لتعيد استجابة JSON منظمة بكود `SLOT_ALREADY_BOOKED` ورسالة عربية واضحة.
 3. **دالة `update_booking_status` مع `SELECT ... FOR UPDATE`:**
-   تقفل الصف أثناء المعاملة لمنع تعارض تحديثات الحالة المتزامنة وتفرض انتقالات صالحة فقط.
+   تقفل الصف أثناء المعاملة لمنع تعارض تحديثات الحالة المتزامنة وتفرض انتقالات صالحة فقط (`pending` ← `confirmed` ← `completed` أو `cancelled`).
 
 ### 3. معمارية Flutter
 - **Feature-First Clean Architecture:**
@@ -65,11 +70,11 @@
 
 ### 1. تهيئة قاعدة البيانات (Supabase)
 1. افتح لوحة تحكم مشروع Supabase الخاص بك ← **SQL Editor**.
-2. انسخ محتوى الملف [`supabase/migrations/20261129000001_init_ehgzly.sql`](supabase/migrations/20261129000001_init_ehgzly.sql) وقم بتشغيله مرة واحدة.
-   - سيقوم تلقائياً بإنشاء الجداول، الفهرس الفريد الجزئي، دوال الـ RPC، سياسات RLS، تفعيل Realtime، وإدراج الـ 3 ملاعب التجريبية:
-     - **ملعب النجوم الخماسي** (350 ج.م / ساعة)
-     - **ملعب الأبطال الخماسي** (400 ج.م / ساعة)
-     - **بادل أرينا كلوب** (500 ج.م / ساعة)
+2. شغّل ملفات الهجرة بالترتيب داخل [`supabase/migrations/`](supabase/migrations/):
+   - `20261129000001_init_ehgzly.sql` (الجداول، الـ RLS، الـ Realtime، والـ 3 ملاعب التجريبية)
+   - `20261130000001_block_completed_slots.sql` (إبقاء المواعيد المكتملة مقفولة)
+   - `20261130000002_create_booking_range.sql` (دالة الحجز متعدد الساعات)
+   - `20261130000003_single_row_range_bookings.sql` (قيد `EXCLUDE USING gist` + `pg_advisory_xact_lock` لحجز الفترة الكاملة كطلب واحد)
 
 ### 2. تشغيل تطبيق Flutter
 ```bash

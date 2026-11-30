@@ -98,9 +98,12 @@ class VenueBookingCubit extends Cubit<VenueBookingState> {
         date: state.selectedDate,
       );
 
-      final Map<int, Booking> bookedMap = {
-        for (final b in activeBookings) b.startHour: b,
-      };
+      final Map<int, Booking> bookedMap = {};
+      for (final b in activeBookings) {
+        for (int h = b.startHour; h < b.endHour; h++) {
+          bookedMap[h] = b;
+        }
+      }
 
       final now = DateTime.now();
       final isToday = state.selectedDate.year == now.year &&
@@ -189,13 +192,9 @@ class VenueBookingCubit extends Cubit<VenueBookingState> {
         notes: notes,
       );
 
-      final Booking booking;
-      if (endHour - startHour > 1) {
-        final created = await _bookingRepository.createBookingRange(params);
-        booking = created.first;
-      } else {
-        booking = await _bookingRepository.createBooking(params);
-      }
+      final Booking booking = endHour - startHour > 1
+          ? await _bookingRepository.createBookingRange(params)
+          : await _bookingRepository.createBooking(params);
 
       await _clientTokenService.saveLastCustomerInfo(
         name: customerName,

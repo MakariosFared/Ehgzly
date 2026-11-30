@@ -138,7 +138,7 @@ class BookingRepositoryImpl implements BookingRepository {
   }
 
   @override
-  Future<List<Booking>> createBookingRange(CreateBookingParams params) async {
+  Future<Booking> createBookingRange(CreateBookingParams params) async {
     try {
       final raw = await _client.rpc(
         'create_booking_range',
@@ -164,10 +164,8 @@ class BookingRepositoryImpl implements BookingRepository {
         );
       }
 
-      final bookingsList = map['bookings'] as List<dynamic>;
-      return bookingsList
-          .map((item) => BookingModel.fromJson(Map<String, dynamic>.from(item as Map)))
-          .toList();
+      final bookingJson = Map<String, dynamic>.from(map['booking'] as Map);
+      return BookingModel.fromJson(bookingJson);
     } catch (e) {
       throw AppFailure.fromException(e);
     }

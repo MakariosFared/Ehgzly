@@ -16,38 +16,50 @@ class AtomicFakeBookingRepository implements BookingRepository {
   final List<Booking> _bookings = [];
   int _idCounter = 1;
 
-  bool _hasActiveConflict(String venueId, DateTime date, int startHour) {
+  bool _hasOverlap(String venueId, DateTime date, int startHour, int endHour) {
     final isoDate = AppFormatters.toIsoDate(date);
     return _bookings.any(
       (b) =>
           b.venueId == venueId &&
           AppFormatters.toIsoDate(b.bookingDate) == isoDate &&
-          b.startHour == startHour &&
-          b.status.isActive,
+          b.status.isActive &&
+          b.startHour < endHour &&
+          startHour < b.endHour,
     );
   }
 
   @override
-  Future<Booking> createBooking(CreateBookingParams params) async {
+  Future<Booking> createBooking(CreateBookingParams params) {
+    return createBookingRange(params);
+  }
+
+  @override
+  Future<Booking> createBookingRange(CreateBookingParams params) async {
     // Simulate async network latency before the atomic DB commit point
     await Future<void>.delayed(const Duration(milliseconds: 25));
 
-    // Atomic check-and-insert (mirrors PostgreSQL B-Tree unique index lock)
-    if (_hasActiveConflict(params.venueId, params.bookingDate, params.startHour)) {
+    // Atomic overlap check (mirrors PostgreSQL GiST exclusion constraint)
+    if (_hasOverlap(
+      params.venueId,
+      params.bookingDate,
+      params.startHour,
+      params.endHour,
+    )) {
       throw const AppFailure(
         code: 'SLOT_ALREADY_BOOKED',
         message:
-            'عذراً، هذا الموعد محجوز بالفعل أو تم حجزه للتو. يرجى اختيار موعد آخر.',
+            'عذراً، هذا الموعد أو جزء من الفترة المختارة محجوز بالفعل أو تم حجزه للتو. يرجى اختيار موعد آخر.',
       );
     }
 
     final now = DateTime.now();
+    final duration = params.endHour - params.startHour;
     final booking = Booking(
       id: 'booking-${_idCounter++}',
       venueId: params.venueId,
       bookingDate: params.bookingDate,
       startHour: params.startHour,
-      endHour: params.startHour + 1,
+      endHour: params.endHour,
       customerName: params.customerName,
       customerPhone: params.customerPhone,
       clientToken: params.clientToken,
@@ -55,7 +67,7 @@ class AtomicFakeBookingRepository implements BookingRepository {
       status: params.source == BookingSource.manual
           ? BookingStatus.confirmed
           : BookingStatus.pending,
-      totalPrice: 350,
+      totalPrice: 350.0 * duration,
       notes: params.notes,
       createdAt: now,
       updatedAt: now,
@@ -63,48 +75,6 @@ class AtomicFakeBookingRepository implements BookingRepository {
 
     _bookings.add(booking);
     return booking;
-  }
-
-  @override
-  Future<List<Booking>> createBookingRange(CreateBookingParams params) async {
-    await Future<void>.delayed(const Duration(milliseconds: 25));
-
-    // Atomic check across the entire requested range (mirrors PG subtransaction rollback)
-    for (int h = params.startHour; h < params.endHour; h++) {
-      if (_hasActiveConflict(params.venueId, params.bookingDate, h)) {
-        throw const AppFailure(
-          code: 'SLOT_ALREADY_BOOKED',
-          message:
-              'عذراً، أحد المواعيد في الفترة المختارة محجوز بالفعل أو تم حجزه للتو. يرجى اختيار فترة أخرى.',
-        );
-      }
-    }
-
-    final now = DateTime.now();
-    final created = <Booking>[];
-    for (int h = params.startHour; h < params.endHour; h++) {
-      final booking = Booking(
-        id: 'booking-${_idCounter++}',
-        venueId: params.venueId,
-        bookingDate: params.bookingDate,
-        startHour: h,
-        endHour: h + 1,
-        customerName: params.customerName,
-        customerPhone: params.customerPhone,
-        clientToken: params.clientToken,
-        source: params.source,
-        status: params.source == BookingSource.manual
-            ? BookingStatus.confirmed
-            : BookingStatus.pending,
-        totalPrice: 350,
-        notes: params.notes,
-        createdAt: now,
-        updatedAt: now,
-      );
-      _bookings.add(booking);
-      created.add(booking);
-    }
-    return created;
   }
 
   @override

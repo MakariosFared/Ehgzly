@@ -51,8 +51,8 @@ abstract interface class BookingRepository {
   /// Calls the atomic PostgreSQL `create_booking` RPC (race-condition safe).
   Future<Booking> createBooking(CreateBookingParams params);
 
-  /// Calls the atomic PostgreSQL `create_booking_range` RPC for multi-hour ranges.
-  Future<List<Booking>> createBookingRange(CreateBookingParams params);
+  /// Calls the atomic PostgreSQL `create_booking_range` RPC for single-row multi-hour bookings.
+  Future<Booking> createBookingRange(CreateBookingParams params);
 
   /// Calls the atomic PostgreSQL `update_booking_status` RPC (`FOR UPDATE`).
   Future<Booking> updateBookingStatus({

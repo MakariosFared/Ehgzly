@@ -136,7 +136,13 @@ class OwnerBookingsCubit extends Cubit<OwnerBookingsState> {
       venueId: venueId,
       date: date,
     );
-    return active.map((b) => b.startHour).toSet();
+    final booked = <int>{};
+    for (final b in active) {
+      for (int h = b.startHour; h < b.endHour; h++) {
+        booked.add(h);
+      }
+    }
+    return booked;
   }
 
   /// Creates a manual booking (`source = manual`, immediately `confirmed`).

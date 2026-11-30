@@ -36,7 +36,10 @@ class VenuesCubit extends Cubit<VenuesState> {
 
       final Map<String, Set<int>> bookedHoursByVenue = {};
       for (final b in todayBookings) {
-        bookedHoursByVenue.putIfAbsent(b.venueId, () => <int>{}).add(b.startHour);
+        final set = bookedHoursByVenue.putIfAbsent(b.venueId, () => <int>{});
+        for (int h = b.startHour; h < b.endHour; h++) {
+          set.add(h);
+        }
       }
 
       final Map<String, int> availableMap = {};

@@ -17,7 +17,7 @@ class AppFailure extends Equatable implements Exception {
     if (error is AppFailure) return error;
 
     if (error is PostgrestException) {
-      if (error.code == '23505') {
+      if (error.code == '23505' || error.code == '23P01') {
         return const AppFailure(
           code: 'SLOT_ALREADY_BOOKED',
           message:
